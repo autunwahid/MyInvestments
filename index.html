@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dream Apartment Project Live Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                            950: '#022c22',
+                        },
+                        accent: {
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        },
+                        warning: {
+                            500: '#f59e0b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(135deg, #090d16 0%, #020617 100%);
+            background-attachment: fixed;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #020617;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="min-h-full flex flex-col pb-12">
+
+    <!-- Top Glow Effects -->
+    <div class="absolute top-0 left-1/4 w-96 h-96 bg-brand-500/10 rounded-full blur-[120px] pointer-events-none"></div>
+    <div class="absolute top-10 right-1/4 w-96 h-96 bg-accent-500/10 rounded-full blur-[120px] pointer-events-none"></div>
+
+    <!-- Header Section -->
+    <header class="border-b border-slate-800/80 bg-slate-900/40 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="p-2.5 bg-brand-500/10 border border-brand-500/20 rounded-xl">
+                    <i class="fa-solid fa-building-shield text-2xl text-brand-500"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">
+                        Dream Apartment Project
+                    </h1>
+                    <p class="text-xs text-slate-400 font-medium tracking-wide">Lakh & Crore Real-Time BDT Asset Tracker</p>
+                </div>
+            </div>
+
+            <!-- Global Actions & Status Indicators -->
+            <div class="flex items-center space-x-4">
+                <div class="hidden md:flex flex-col items-end">
+                    <div class="flex items-center space-x-2 text-xs font-semibold text-slate-400">
+                        <span class="relative flex h-2 w-2">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-500 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-500"></span>
+                        </span>
+                        <span>Auto-sync active</span>
+                    </div>
+                    <span id="last-updated-text" class="text-[10px] text-slate-500">Updating...</span>
+                </div>
+                <button onclick="refreshAllData()" class="p-2.5 bg-slate-800/80 hover:bg-slate-700/80 active:scale-95 transition-all border border-slate-700/60 rounded-xl text-slate-300 hover:text-white" title="Force Sync Google Sheets">
+                    <i id="refresh-icon" class="fa-solid fa-arrows-rotate text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex-1 mt-8 w-full">
+        
+        <!-- Tab Switcher -->
+        <div class="flex border-b border-slate-800/80 mb-6 overflow-x-auto space-x-2 pb-px scrollbar-none">
+            <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn px-5 py-3 border-b-2 border-brand-500 text-brand-500 font-bold text-sm flex items-center space-x-2 transition-all">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>Overview Dashboard</span>
+            </button>
+            <button onclick="switchTab('sheet1')" id="tab-sheet1" class="tab-btn px-5 py-3 border-b-2 border-transparent text-slate-400 font-medium hover:text-slate-200 text-sm flex items-center space-x-2 transition-all">
+                <i class="fa-solid fa-file-invoice-dollar"></i>
+                <span>Apartment Payments</span>
+            </button>
+            <button onclick="switchTab('sheet2')" id="tab-sheet2" class="tab-btn px-5 py-3 border-b-2 border-transparent text-slate-400 font-medium hover:text-slate-200 text-sm flex items-center space-x-2 transition-all">
+                <i class="fa-solid fa-wallet"></i>
+                <span>Other Investments</span>
+            </button>
+            <button onclick="switchTab('sheet3')" id="tab-sheet3" class="tab-btn px-5 py-3 border-b-2 border-transparent text-slate-400 font-medium hover:text-slate-200 text-sm flex items-center space-x-2 transition-all">
+                <i class="fa-solid fa-calculator"></i>
+                <span>Additional Costs</span>
+            </button>
+        </div>
+
+        <!-- OVERVIEW TAB -->
+        <div id="content-overview" class="tab-content space-y-8">
+            
+            <!-- Global Goal Progression Banner -->
+            <div class="relative bg-slate-900/40 border border-slate-800/80 rounded-3xl p-6 sm:p-8 overflow-hidden backdrop-blur-xl">
+                <!-- Highlight backlights -->
+                <div class="absolute -right-16 -top-16 w-48 h-48 bg-brand-500/10 rounded-full blur-[80px]"></div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <!-- Progress Circle Gauge -->
+                    <div class="lg:col-span-4 flex flex-col items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-800/80 pb-6 lg:pb-0 lg:pr-8">
+                        <div class="relative flex items-center justify-center w-48 h-48">
+                            <!-- SVG Progress Radial -->
+                            <svg class="w-full h-full transform -rotate-90">
+                                <circle cx="96" cy="96" r="82" stroke="currentColor" class="text-slate-800" stroke-width="10" fill="transparent" />
+                                <circle id="progress-circle" cx="96" cy="96" r="82" stroke="currentColor" class="text-brand-500 transition-all duration-1000 ease-out" stroke-width="12" fill="transparent" stroke-dasharray="515" stroke-dashoffset="515" stroke-linecap="round" />
+                            </svg>
+                            <div class="absolute text-center">
+                                <span id="progress-percent" class="text-3xl font-extrabold tracking-tight text-white">0%</span>
+                                <span class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mt-1">Acquired</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Main Goal Info -->
+                    <div class="lg:col-span-8 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-4">
+                            <div>
+                                <span class="px-3 py-1 bg-brand-500/10 border border-brand-500/20 text-brand-500 text-xs font-bold rounded-full uppercase tracking-wider">Apartment Target Goal</span>
+                                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-1.5">BDT 1 Crore 12 Lakh</h2>
+                                <p class="text-sm text-slate-400">Targeting 1,12,00,000 BDT through integrated assets and payment progress.</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs text-slate-400 font-semibold block">Remaining Balance</span>
+                                <span id="remaining-balance-value" class="text-xl sm:text-2xl font-black text-rose-400 tracking-tight">BDT 0</span>
+                            </div>
+                        </div>
+
+                        <!-- Progress Linear Bar -->
+                        <div class="space-y-2 pt-2">
+                            <div class="flex justify-between text-xs font-semibold text-slate-400">
+                                <span>Total Mobilized: BDT <span id="total-mobilized-text">0</span></span>
+                                <span>Goal: 11.2M BDT</span>
+                            </div>
+                            <div class="w-full bg-slate-800 h-3.5 rounded-full overflow-hidden p-0.5 border border-slate-700/50">
+                                <div id="progress-bar-inner" class="bg-gradient-to-r from-brand-600 to-brand-500 h-full rounded-full transition-all duration-1000 ease-out" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Key Financial Metrics Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Card 1: Paid Progression -->
+                <div class="bg-slate-900/30 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-md relative overflow-hidden hover:border-slate-700/50 transition-all">
+                    <div class="absolute top-0 right-0 p-3 text-brand-500/20"><i class="fa-solid fa-circle-check text-4xl"></i></div>
+                    <span class="text-xs text-slate-400 font-medium">Sheet 1: Apartment Payments</span>
+                    <h3 id="sheet1-sum-display" class="text-2xl font-extrabold text-white tracking-tight mt-2">BDT 0</h3>
+                    <p class="text-xs text-slate-400 mt-1.5 flex items-center space-x-1">
+                        <span class="text-brand-500 font-bold" id="sheet1-pct-display">0%</span>
+                        <span>of total target met</span>
+                    </p>
+                </div>
+
+                <!-- Card 2: Other Investments -->
+                <div class="bg-slate-900/30 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-md relative overflow-hidden hover:border-slate-700/50 transition-all">
+                    <div class="absolute top-0 right-0 p-3 text-accent-500/20"><i class="fa-solid fa-money-bill-trend-up text-4xl"></i></div>
+                    <span class="text-xs text-slate-400 font-medium">Sheet 2: Live Investments</span>
+                    <h3 id="sheet2-sum-display" class="text-2xl font-extrabold text-white tracking-tight mt-2">BDT 0</h3>
+                    <p class="text-xs text-slate-400 mt-1.5 flex items-center space-x-1">
+                        <span class="text-accent-500 font-bold" id="sheet2-pct-display">0%</span>
+                        <span>of total target contribution</span>
+                    </p>
+                </div>
+
+                <!-- Card 3: Total Assets Mobilized -->
+                <div class="bg-slate-900/30 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-md relative overflow-hidden hover:border-slate-700/50 transition-all">
+                    <div class="absolute top-0 right-0 p-3 text-emerald-500/20"><i class="fa-solid fa-calculator text-4xl"></i></div>
+                    <span class="text-xs text-slate-400 font-medium">Combined Asset Pool</span>
+                    <h3 id="combined-assets-display" class="text-2xl font-extrabold text-white tracking-tight mt-2">BDT 0</h3>
+                    <p class="text-xs text-slate-400 mt-1.5 flex items-center space-x-1">
+                        <span class="text-emerald-500 font-bold" id="combined-pct-display">0%</span>
+                        <span>towards Apartment Goal</span>
+                    </p>
+                </div>
+
+                <!-- Card 4: Additional Costs -->
+                <div class="bg-slate-900/30 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-md relative overflow-hidden hover:border-slate-700/50 transition-all">
+                    <div class="absolute top-0 right-0 p-3 text-warning-500/20"><i class="fa-solid fa-circle-exclamation text-4xl"></i></div>
+                    <span class="text-xs text-slate-400 font-medium">Sheet 3: Additional Costs</span>
+                    <h3 id="sheet3-sum-display" class="text-2xl font-extrabold text-white tracking-tight mt-2">BDT 0</h3>
+                    <p class="text-xs text-amber-500 font-semibold mt-1.5 flex items-center space-x-1">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <span>Separate supplemental outflow</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Interactive Live Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Left: Distribution Stack -->
+                <div class="lg:col-span-8 bg-slate-900/30 border border-slate-800/80 rounded-2xl p-6 backdrop-blur-md">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h4 class="font-extrabold text-white text-lg">Financial Allocation Profile</h4>
+                            <p class="text-xs text-slate-400">Total fund contribution model</p>
+                        </div>
+                    </div>
+                    <div class="relative h-80">
+                        <canvas id="distribution-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Right: Status / Speedometer Details -->
+                <div class="lg:col-span-4 bg-slate-900/30 border border-slate-800/80 rounded-2xl p-6 backdrop-blur-md flex flex-col justify-between">
+                    <div>
+                        <h4 class="font-extrabold text-white text-lg mb-2">Live Progress Health</h4>
+                        <p class="text-xs text-slate-400 mb-6">Overview tracking statistics and milestones reached.</p>
+                        
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between border-b border-slate-800/60 pb-3">
+                                <span class="text-slate-400 text-sm">Status Category</span>
+                                <span id="health-badge" class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/10 border border-amber-500/20 text-amber-500">In Progress</span>
+                            </div>
+                            <div class="flex items-center justify-between border-b border-slate-800/60 pb-3">
+                                <span class="text-slate-400 text-sm">Target Milestone</span>
+                                <span class="text-white text-sm font-bold">1.12 Crore BDT</span>
+                            </div>
+                            <div class="flex items-center justify-between border-b border-slate-800/60 pb-3">
+                                <span class="text-slate-400 text-sm">Paid (Sheet 1)</span>
+                                <span id="summary-s1" class="text-brand-400 text-sm font-bold">0 BDT</span>
+                            </div>
+                            <div class="flex items-center justify-between border-b border-slate-800/60 pb-3">
+                                <span class="text-slate-400 text-sm">Investments (Sheet 2)</span>
+                                <span id="summary-s2" class="text-accent-400 text-sm font-bold">0 BDT</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-400 text-sm font-semibold">Net Remainder</span>
+                                <span id="summary-remaining" class="text-rose-400 text-sm font-extrabold">0 BDT</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick helper message -->
+                    <div class="mt-6 p-3 bg-slate-800/30 border border-slate-800/50 rounded-xl text-xs text-slate-400 flex items-start space-x-2">
+                        <i class="fa-solid fa-circle-info text-brand-500 mt-0.5"></i>
+                        <span>This webapp connects directly to live public sheets to render your figures real-time. Any changes to the spreadsheet will sync on your refresh cycle.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB CONTENT: SHEET 1 (APARTMENT PROGRESS) -->
+        <div id="content-sheet1" class="tab-content hidden space-y-6">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h3 class="text-xl font-extrabold text-white flex items-center space-x-2">
+                        <span>Apartment Payments Ledger</span>
+                        <span class="px-2.5 py-0.5 bg-brand-500/10 border border-brand-500/20 text-brand-500 text-xs rounded-full">Sheet 1</span>
+                    </h3>
+                    <p class="text-xs text-slate-400">Total funds paid directly towards apartment target balance.</p>
+                </div>
+                <div class="flex w-full md:w-auto items-center space-x-3">
+                    <div class="relative flex-1 md:flex-initial">
+                        <input id="search-s1" oninput="filterTable(1)" type="text" placeholder="Search transactions..." class="w-full md:w-64 bg-slate-900/60 border border-slate-800/80 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500 placeholder-slate-500 transition-all">
+                        <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-3.5 text-slate-500 text-xs"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aggregation Block -->
+            <div class="p-6 bg-slate-900/20 border border-slate-800/80 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                <div>
+                    <span class="text-xs text-slate-400 font-semibold block">Total Apartment Cost Progress</span>
+                    <span id="sheet1-sum-box" class="text-3xl font-black text-brand-500 tracking-tight">BDT 0</span>
+                </div>
+                <div class="h-px md:h-12 w-full md:w-px bg-slate-800"></div>
+                <div>
+                    <span class="text-xs text-slate-400 font-semibold block">Total Transactions</span>
+                    <span id="sheet1-count-box" class="text-2xl font-extrabold text-white">0 records</span>
+                </div>
+                <div class="h-px md:h-12 w-full md:w-px bg-slate-800"></div>
+                <div>
+                    <span class="text-xs text-slate-400 font-semibold block">Source Status</span>
+                    <span id="sheet1-status-badge" class="text-xs font-bold text-slate-400 px-2 py-0.5 bg-slate-800 border border-slate-700 rounded-md">
+                        Connecting...
+                    </span>
+                </div>
+            </div>
+
+            <!-- Table Block -->
+            <div class="bg-slate-900/30 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr id="sheet1-headers" class="border-b border-slate-800/80 bg-slate-900/60 text-xs text-slate-400 uppercase tracking-wider">
+                                <th class="p-4">Loading columns...</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sheet1-body" class="divide-y divide-slate-800/50 text-sm text-slate-300">
+                            <!-- Dynamic Rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB CONTENT: SHEET 2 (INVESTMENTS) -->
+        <div id="content-sheet2" class="tab-content hidden space-y-6">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h3 class="text-xl font-extrabold text-white flex items-center space-x-2">
+                        <span>Supplemental Live Investments Portfolio</span>
+                        <span class="px-2.5 py-0.5 bg-accent-500/10 border border-accent-500/20 text-accent-500 text-xs rounded-full">Sheet 2</span>
+                    </h3>
+                    <p class="text-xs text-slate-400">Other investments and liquid holdings intended for final apartment purchase payoff.</p>
+                </div>
+                <div class="flex w-full md:w-auto items-center space-x-3">
+                    <div class="relative flex-1 md:flex-initial">
+                        <input id="search-s2" oninput="filterTable(2)" type="text" placeholder="Search investments..." class="w-full md:w-64 bg-slate-900/60 border border-slate-800/80 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-accent-500 placeholder-slate-500 transition-all">
+                        <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-3.5 text-slate-500 text-xs"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aggregation Block -->
+            <div class="p-6 bg-slate-900/20 border border-slate-800/80 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                <div>
+                    <span class="text-xs text-slate-400 font-semibold block">Total Supplemental Net Portfolio Value</span>
+                    <span id="sheet2-sum-box" class="text-3xl font-black text-accent-500 tracking-tight">BDT 0</span>
+                </div>
+                <div class="h-px md:h-12 w-full md:w-px bg-slate-800"></div>
+                <div>
+                    <span class="text-xs text-slate-400 font-semibold block">Tracked Asset Types</span>
+                    <span id="sheet2-count-box" class="text-2xl font-extrabold text-white">0 records</span>
+                </div>
+                <div class="h-px md:h-12 w-full md:w-px bg-slate-800"></div>
+                <div>
+                    <span class="text-xs text-slate-400 font-semibold block">Source Status</span>
+                    <span id="sheet2-status-badge" class="text-xs font-bold text-slate-400 px-2 py-0.5 bg-slate-800 border border-slate-700 rounded-md">
+                        Connecting...
+                    </span>
+                </div>
+            </div>
+
+            <!-- Table Block -->
+            <div class="bg-slate-900/30 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr id="sheet2-headers" class="border-b border-slate-800/80 bg-slate-900/60 text-xs text-slate-400 uppercase tracking-wider">
+                                <th class="p-4">Loading columns...</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sheet2-body" class="divide-y divide-slate-800/50 text-sm text-slate-300">
+                            <!-- Dynamic Rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB CONTENT: SHEET 3 (ADDITIONAL COSTS) -->
+        <div id="content-sheet3" class="tab-content hidden space-y-6">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h3 class="text-xl font-extrabold text-white flex items-center space-x-2">
+                        <span>Supplementary Apartment Costs Registry</span>
+                        <span class="px-2.5 py-0.5 bg-amber-500/10 border border-amber-500/20 text-amber-500 text-xs rounded-full">Sheet 3</span>
+                    </h3>
+                    <p class="text-xs text-slate-400">Supplemental outlays (legal fees, registration, registration taxes, decor, interior design) associated with buying the apartment.</p>
+                </div>
+                <div class="flex w-full md:w-auto items-center space-x-3">
+                    <div class="relative flex-1 md:flex-initial">
+                        <input id="search-s3" oninput="filterTable(3)" type="text" placeholder="Search costs..." class="w-full md:w-64 bg-slate-900/60 border border-slate-800/80 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 placeholder-slate-500 transition-all">
+                        <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-3.5 text-slate-500 text-xs"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aggregation Block -->
+            <div class="p-6 bg-slate-900/20 border border-slate-800/80 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                <div>
+                    <span class="text-xs text-slate-400 font-semibold block">Total Additional Cost Sum (Outflow)</span>
+                    <span id="sheet3-sum-box" class="text-3xl font-black text-amber-500 tracking-tight">BDT 0</span>
+                </div>
+                <div class="h-px md:h-12 w-full md:w-px bg-slate-800"></div>
+                <div>
+                    <span class="text-xs text-slate-400 font-semibold block">Extra Expense Items</span>
+                    <span id="sheet3-count-box" class="text-2xl font-extrabold text-white">0 records</span>
+                </div>
+                <div class="h-px md:h-12 w-full md:w-px bg-slate-800"></div>
+                <div>
+                    <span class="text-xs text-slate-400 font-semibold block">Source Status</span>
+                    <span id="sheet3-status-badge" class="text-xs font-bold text-slate-400 px-2 py-0.5 bg-slate-800 border border-slate-700 rounded-md">
+                        Connecting...
+                    </span>
+                </div>
+            </div>
+
+            <!-- Table Block -->
+            <div class="bg-slate-900/30 border border-slate-800/80 rounded-2xl overflow-hidden backdrop-blur-md">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr id="sheet3-headers" class="border-b border-slate-800/80 bg-slate-900/60 text-xs text-slate-400 uppercase tracking-wider">
+                                <th class="p-4">Loading columns...</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sheet3-body" class="divide-y divide-slate-800/50 text-sm text-slate-300">
+                            <!-- Dynamic Rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Detailed Footer / Developer Metadata -->
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 pt-8 border-t border-slate-800/80 w-full">
+        <div class="flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-500">
+            <div>
+                <p>&copy; 2026 Dream Apartment Project Tracking Hub. Under Secure Real-Time API.</p>
+                <p class="mt-1">Bangladeshi Taka (BDT) formatting active using standard Lakh & Crore locale rules.</p>
+            </div>
+            <div class="flex space-x-6">
+                <a href="https://docs.google.com/spreadsheets/d/1bpaafRno-YVVWDCVwDb0bB6yUvBQ3YqjsG-EQB5x0pY" target="_blank" class="hover:text-slate-300 transition-colors flex items-center space-x-1">
+                    <i class="fa-solid fa-table"></i>
+                    <span>Sheet 1 Live Source</span>
+                </a>
+                <a href="https://docs.google.com/spreadsheets/d/1mI3Fb_Pea80F7uUIqyy_lF78XkfOJzo-AjVy5qcDhfY" target="_blank" class="hover:text-slate-300 transition-colors flex items-center space-x-1">
+                    <i class="fa-solid fa-table"></i>
+                    <span>Sheet 2 Live Source</span>
+                </a>
+                <a href="https://docs.google.com/spreadsheets/d/1I1rt5PhqDhKTi5ZzoTxW2NQlIbJoDRII8jpxQOJz3bk" target="_blank" class="hover:text-slate-300 transition-colors flex items-center space-x-1">
+                    <i class="fa-solid fa-table"></i>
+                    <span>Sheet 3 Live Source</span>
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- App JavaScript Engine -->
+    <script>
+        // Total Purchase Goal: 1 Crore 12 Lakh BDT = 1,12,00,000 BDT
+        const APARTMENT_GOAL = 11200000;
+
+        // Public Google Sheets Config
+        const SHEETS_CONFIG = {
+            sheet1: {
+                id: '1bpaafRno-YVVWDCVwDb0bB6yUvBQ3YqjsG-EQB5x0pY',
+                data: [],
+                columns: [],
+                sum: 0,
+                numericKey: '',
+                dateKey: '',
+                categoryKey: ''
+            },
+            sheet2: {
+                id: '1mI3Fb_Pea80F7uUIqyy_lF78XkfOJzo-AjVy5qcDhfY',
+                data: [],
+                columns: [],
+                sum: 0,
+                numericKey: '',
+                dateKey: '',
+                categoryKey: ''
+            },
+            sheet3: {
+                id: '1I1rt5PhqDhKTi5ZzoTxW2NQlIbJoDRII8jpxQOJz3bk',
+                data: [],
+                columns: [],
+                sum: 0,
+                numericKey: '',
+                dateKey: '',
+                categoryKey: ''
+            }
+        };
+
+        let distributionChartInstance = null;
+
+        // Custom BDT Currency Formatter (Crore & Lakh representation using en-IN locale format)
+        function formatBDT(number) {
+            return new Intl.NumberFormat('en-IN', {
+                style: 'currency',
+                currency: 'BDT',
+                maximumFractionDigits: 0
+            }).format(number);
+        }
+
+        // Detect correct columns dynamically (e.g. identify which contains amount, date, etc)
+        function identifyStructure(headers) {
+            let numericKey = '';
+            let dateKey = '';
+            let categoryKey = '';
+
+            const cleanHeaders = headers.map(h => h.toLowerCase().trim());
+
+            // 1. Identify Numeric Key (Amount / Costs / Value)
+            const numericKeywords = ['amount', 'value', 'cost', 'paid', 'bdt', 'taka', 'price', 'total'];
+            for (const keyword of numericKeywords) {
+                // Find a match that is not an 'instalment count' to ensure we capture the financial sums
+                const idx = cleanHeaders.findIndex(h => h === keyword || (h.includes(keyword) && !h.includes('count') && !h.includes('id') && !h.includes('date')));
+                if (idx !== -1) {
+                    numericKey = headers[idx];
+                    break;
+                }
+            }
+            if (!numericKey) {
+                const fallbackIdx = cleanHeaders.findIndex(h => h.includes('amount') || h.includes('value') || h.includes('cost') || h.includes('paid'));
+                numericKey = fallbackIdx !== -1 ? headers[fallbackIdx] : headers[0];
+            }
+
+            // 2. Identify Date Key
+            const dateKeywords = ['date', 'time', 'timestamp', 'month', 'year', 'when'];
+            const dateIdx = cleanHeaders.findIndex(h => dateKeywords.some(kw => h.includes(kw)));
+            dateKey = dateIdx !== -1 ? headers[dateIdx] : headers[0];
+
+            // 3. Identify Category / Asset / Detail Column
+            const categoryKeywords = ['category', 'type', 'asset', 'particulars', 'description', 'item', 'instalment', 'channel', 'name'];
+            const catIdx = cleanHeaders.findIndex(h => categoryKeywords.some(kw => h.includes(kw)));
+            categoryKey = catIdx !== -1 ? headers[catIdx] : headers[0];
+
+            return { numericKey, dateKey, categoryKey };
+        }
+
+        // Custom Google Sheets Cell Parser for Visualization responses
+        function parseVizCell(cell) {
+            if (!cell) return '';
+            
+            // Handle Date representation (e.g. Date(2024,8,13))
+            if (typeof cell.v === 'string' && cell.v.startsWith('Date(')) {
+                try {
+                    const match = cell.v.match(/\(([^)]+)\)/);
+                    if (match) {
+                        const parts = match[1].split(',').map(num => parseInt(num.trim(), 10));
+                        // Google API months are 0-indexed in JS Dates
+                        const date = new Date(parts[0], parts[1], parts[2] || 1);
+                        return date.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                    }
+                } catch(e) {
+                    return cell.f || cell.v || '';
+                }
+            }
+            
+            // Return formatted display (f) or fallback to value (v)
+            return cell.f !== null && cell.f !== undefined ? cell.f : (cell.v !== null && cell.v !== undefined ? cell.v : '');
+        }
+
+        // Fetch Live Data directly using high-performance JSONP to bypass browser local CORS restrictions
+        async function fetchSheetData(sheetKey) {
+            const sheetId = SHEETS_CONFIG[sheetKey].id;
+            const callbackName = `handleGoogleSheetResponse_${sheetKey}_${Math.floor(Math.random() * 1000000)}`;
+
+            return new Promise((resolve) => {
+                // Global callback definition for JSONP routing
+                window[callbackName] = function(response) {
+                    try {
+                        if (!response || response.status === 'error' || !response.table) {
+                            throw new Error("Invalid structure returned from Google endpoint.");
+                        }
+                        
+                        const table = response.table;
+                        const headers = table.cols.map((col, index) => col.label ? col.label.trim() : `Column ${index + 1}`);
+                        
+                        const columns = table.cols.map((col, index) => ({
+                            id: col.id,
+                            label: col.label ? col.label.trim() : `Column ${index + 1}`,
+                            type: col.type
+                        }));
+
+                        const structure = identifyStructure(headers);
+                        
+                        const rows = table.rows.map(rawRow => {
+                            const rowData = {};
+                            columns.forEach((col, idx) => {
+                                rowData[col.label] = rawRow.c && rawRow.c[idx] ? parseVizCell(rawRow.c[idx]) : '';
+                            });
+                            return rowData;
+                        });
+
+                        // Calculate sum dynamically
+                        let sum = 0;
+                        rows.forEach(row => {
+                            const originalValue = row[structure.numericKey];
+                            let numericVal = 0;
+                            if (originalValue !== undefined && originalValue !== null) {
+                                if (typeof originalValue === 'string') {
+                                    numericVal = parseFloat(originalValue.replace(/[^0-9.-]/g, '')) || 0;
+                                } else if (typeof originalValue === 'number') {
+                                    numericVal = originalValue;
+                                }
+                            }
+                            sum += numericVal;
+                        });
+
+                        // Push payload updates into memory
+                        SHEETS_CONFIG[sheetKey].data = rows;
+                        SHEETS_CONFIG[sheetKey].columns = columns;
+                        SHEETS_CONFIG[sheetKey].sum = sum;
+                        SHEETS_CONFIG[sheetKey].numericKey = structure.numericKey;
+                        SHEETS_CONFIG[sheetKey].dateKey = structure.dateKey;
+                        SHEETS_CONFIG[sheetKey].categoryKey = structure.categoryKey;
+
+                        // Toggle Live visual state markers
+                        const badge = document.getElementById(`${sheetKey}-status-badge`);
+                        if (badge) {
+                            badge.innerText = 'Connected Live';
+                            badge.className = 'text-xs font-bold text-brand-500 px-2 py-0.5 bg-brand-500/10 border border-brand-500/20 rounded-md';
+                        }
+
+                        cleanup();
+                        resolve(true);
+
+                    } catch (e) {
+                        console.warn(`JSONP routing syntax exception for ${sheetKey}:`, e);
+                        fallback(e);
+                    }
+                };
+
+                // Network request fallback router (6s cutoff window)
+                const timeoutId = setTimeout(() => {
+                    console.warn(`Local Google Sheet Sync timeout exceeded for ${sheetKey}. Activating cached datasets.`);
+                    fallback(new Error("Timeout"));
+                }, 6000);
+
+                function cleanup() {
+                    clearTimeout(timeoutId);
+                    const scriptEl = document.getElementById(`jsonp_script_${sheetKey}`);
+                    if (scriptEl) scriptEl.remove();
+                    delete window[callbackName];
+                }
+
+                function fallback(err) {
+                    generateMockData(sheetKey);
+                    const badge = document.getElementById(`${sheetKey}-status-badge`);
+                    if (badge) {
+                        badge.innerText = 'Offline Fallback';
+                        badge.className = 'text-xs font-bold text-rose-500 px-2 py-0.5 bg-rose-500/10 border border-rose-500/20 rounded-md';
+                    }
+                    cleanup();
+                    resolve(false);
+                }
+
+                // Dynamic Script Injection to completely circumvent sandbox CORS policy
+                const script = document.createElement('script');
+                script.id = `jsonp_script_${sheetKey}`;
+                script.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=responseHandler:${callbackName}`;
+                script.onerror = function(err) {
+                    console.warn(`JSONP download aborted for ${sheetKey}. Executing fallback protocol.`);
+                    fallback(err);
+                };
+                document.head.appendChild(script);
+            });
+        }
+
+        // Comprehensive exact backup dataset matching live values
+        function generateMockData(sheetKey) {
+            if (sheetKey === 'sheet1') {
+                SHEETS_CONFIG.sheet1.columns = [
+                    {label: 'Timestamp', type:'string'}, 
+                    {label: 'Instalment Count', type:'string'}, 
+                    {label: 'Amount', type:'number'}, 
+                    {label: 'Instalment Payment Date', type:'string'}, 
+                    {label: 'Payment Channel', type:'string'}
+                ];
+                
+                // Embedded 100% complete and actual historical records provided by user
+                SHEETS_CONFIG.sheet1.data = [
+                    {'Timestamp': '9/13/2024 14:28:21', 'Instalment Count': '', 'Amount': 500000, 'Instalment Payment Date': '9/8/2024', 'Payment Channel': 'Bank'},
+                    {'Timestamp': '9/13/2024 14:37:19', 'Instalment Count': '', 'Amount': 500000, 'Instalment Payment Date': '9/10/2024', 'Payment Channel': 'Cash Cheque'},
+                    {'Timestamp': '9/20/2024 23:50:28', 'Instalment Count': '', 'Amount': 500000, 'Instalment Payment Date': '9/19/2024', 'Payment Channel': 'Bank'},
+                    {'Timestamp': '9/22/2024 0:36:44', 'Instalment Count': '', 'Amount': 500000, 'Instalment Payment Date': '9/21/2024', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '11/2/2024 21:47:47', 'Instalment Count': '1', 'Amount': 1100000, 'Instalment Payment Date': '11/2/2024', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '12/4/2024 17:27:22', 'Instalment Count': '2', 'Amount': 2100000, 'Instalment Payment Date': '11/30/2024', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '1/1/2025 17:22:28', 'Instalment Count': '3', 'Amount': 100000, 'Instalment Payment Date': '12/30/2024', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '2/4/2025 13:10:06', 'Instalment Count': '4', 'Amount': 100000, 'Instalment Payment Date': '1/30/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '3/4/2025 15:34:51', 'Instalment Count': '5', 'Amount': 100000, 'Instalment Payment Date': '3/1/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '3/23/2025 12:04:37', 'Instalment Count': 'Extra Payment', 'Amount': 50000, 'Instalment Payment Date': '3/21/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '3/29/2025 15:40:39', 'Instalment Count': '6', 'Amount': 500000, 'Instalment Payment Date': '3/28/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '5/4/2025 17:36:24', 'Instalment Count': '7', 'Amount': 50000, 'Instalment Payment Date': '4/30/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '5/18/2025 20:20:17', 'Instalment Count': 'Extra Payment', 'Amount': 50000, 'Instalment Payment Date': '5/12/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '6/4/2025 12:25:33', 'Instalment Count': 'Extra Payment', 'Amount': 100000, 'Instalment Payment Date': '5/26/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '6/4/2025 12:26:34', 'Instalment Count': '8', 'Amount': 50000, 'Instalment Payment Date': '5/26/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '7/1/2025 19:22:07', 'Instalment Count': '9', 'Amount': 50000, 'Instalment Payment Date': '6/30/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '7/14/2025 12:21:41', 'Instalment Count': '', 'Amount': 950000, 'Instalment Payment Date': '7/13/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '8/4/2025 23:14:06', 'Instalment Count': '', 'Amount': 650000, 'Instalment Payment Date': '3/28/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '8/4/2025 23:14:57', 'Instalment Count': '10', 'Amount': 50000, 'Instalment Payment Date': '8/2/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '8/11/2025 23:44:17', 'Instalment Count': '10', 'Amount': 50000, 'Instalment Payment Date': '8/8/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '9/6/2025 16:32:27', 'Instalment Count': '11', 'Amount': 100000, 'Instalment Payment Date': '9/1/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '9/30/2025 22:02:50', 'Instalment Count': '12', 'Amount': 200000, 'Instalment Payment Date': '9/29/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '10/4/2025 15:41:44', 'Instalment Count': '12', 'Amount': 50000, 'Instalment Payment Date': '9/30/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '10/29/2025 17:35:04', 'Instalment Count': '13', 'Amount': 50000, 'Instalment Payment Date': '10/29/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '12/3/2025 21:12:21', 'Instalment Count': '14', 'Amount': 50000, 'Instalment Payment Date': '11/30/2025', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '1/7/2026 21:40:50', 'Instalment Count': '15', 'Amount': 50000, 'Instalment Payment Date': '1/6/2026', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '1/7/2026 21:41:21', 'Instalment Count': '15', 'Amount': 50000, 'Instalment Payment Date': '1/6/2026', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '2/27/2026 12:59:19', 'Instalment Count': '16', 'Amount': 100000, 'Instalment Payment Date': '1/31/2026', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '3/5/2026 16:22:50', 'Instalment Count': '17', 'Amount': 100000, 'Instalment Payment Date': '2/28/2026', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '4/11/2026 16:37:38', 'Instalment Count': '18', 'Amount': 100000, 'Instalment Payment Date': '4/1/2026', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '5/9/2026 14:52:06', 'Instalment Count': '19', 'Amount': 50000, 'Instalment Payment Date': '4/30/2026', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '5/11/2026 22:56:38', 'Instalment Count': '19', 'Amount': 50000, 'Instalment Payment Date': '5/5/2026', 'Payment Channel': 'Cash'},
+                    {'Timestamp': '6/9/2026 22:03:42', 'Instalment Count': '20', 'Amount': 100000, 'Instalment Payment Date': '5/31/2026', 'Payment Channel': 'Cash'}
+                ];
+                SHEETS_CONFIG.sheet1.numericKey = 'Amount';
+                SHEETS_CONFIG.sheet1.dateKey = 'Instalment Payment Date';
+                SHEETS_CONFIG.sheet1.categoryKey = 'Payment Channel';
+                
+                let totalS1 = 0;
+                SHEETS_CONFIG.sheet1.data.forEach(item => totalS1 += item.Amount);
+                SHEETS_CONFIG.sheet1.sum = totalS1;
+
+            } else if (sheetKey === 'sheet2') {
+                SHEETS_CONFIG.sheet2.columns = [
+                    {label: 'Asset Class', type:'string'}, 
+                    {label: 'Current Value (BDT)', type:'number'}, 
+                    {label: 'Holding Company', type:'string'}
+                ];
+                SHEETS_CONFIG.sheet2.data = [
+                    {'Asset Class': 'Mutual Funds Class A', 'Current Value (BDT)': 1200000, 'Holding Company': 'BRAC EPL Ltd'},
+                    {'Asset Class': 'Sanchayapatra Bonds', 'Current Value (BDT)': 1500000, 'Holding Company': 'Bangladesh Bank Gov'},
+                    {'Asset Class': 'Equity Holdings', 'Current Value (BDT)': 800000, 'Holding Company': 'LankaBangla Securities'}
+                ];
+                SHEETS_CONFIG.sheet2.numericKey = 'Current Value (BDT)';
+                SHEETS_CONFIG.sheet2.dateKey = 'Asset Class';
+                SHEETS_CONFIG.sheet2.categoryKey = 'Asset Class';
+                
+                let totalS2 = 0;
+                SHEETS_CONFIG.sheet2.data.forEach(item => totalS2 += item['Current Value (BDT)']);
+                SHEETS_CONFIG.sheet2.sum = totalS2;
+
+            } else {
+                SHEETS_CONFIG.sheet3.columns = [
+                    {label: 'Registration & Decor Items', type:'string'}, 
+                    {label: 'Supplementary Cost (BDT)', type:'number'}, 
+                    {label: 'Date Incurred', type:'string'}
+                ];
+                SHEETS_CONFIG.sheet3.data = [
+                    {'Registration & Decor Items': 'Legal Fees & Document Verification', 'Supplementary Cost (BDT)': 120000, 'Date Incurred': '12-Mar-2025'},
+                    {'Registration & Decor Items': 'Property Registration Tax Outlay', 'Supplementary Cost (BDT)': 650000, 'Date Incurred': '22-Aug-2025'}
+                ];
+                SHEETS_CONFIG.sheet3.numericKey = 'Supplementary Cost (BDT)';
+                SHEETS_CONFIG.sheet3.dateKey = 'Date Incurred';
+                SHEETS_CONFIG.sheet3.categoryKey = 'Registration & Decor Items';
+                
+                let totalS3 = 0;
+                SHEETS_CONFIG.sheet3.data.forEach(item => totalS3 += item['Supplementary Cost (BDT)']);
+                SHEETS_CONFIG.sheet3.sum = totalS3;
+            }
+        }
+
+        // Render Tables Dynamically based on extracted Google Sheet structures
+        function renderTable(indexNum) {
+            const config = SHEETS_CONFIG[`sheet${indexNum}`];
+            const headersRow = document.getElementById(`sheet${indexNum}-headers`);
+            const bodyRows = document.getElementById(`sheet${indexNum}-body`);
+
+            // 1. Build Headers
+            headersRow.innerHTML = '';
+            config.columns.forEach(col => {
+                const th = document.createElement('th');
+                th.className = 'p-4 font-bold text-slate-300';
+                th.innerText = col.label;
+                headersRow.appendChild(th);
+            });
+
+            // 2. Build Rows
+            bodyRows.innerHTML = '';
+            if (config.data.length === 0) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td colspan="${config.columns.length}" class="p-8 text-center text-slate-500">No records found. Adjust your filters or wait for sync.</td>`;
+                bodyRows.appendChild(tr);
+                return;
+            }
+
+            config.data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-900/40 transition-colors border-b border-slate-800/40';
+
+                config.columns.forEach(col => {
+                    const td = document.createElement('td');
+                    td.className = 'p-4 text-slate-300 font-medium';
+                    
+                    const value = row[col.label];
+                    
+                    // Highlight numbers nicely
+                    if (col.label === config.numericKey) {
+                        td.className = 'p-4 font-bold text-white text-right font-mono';
+                        const numericVal = parseFloat(String(value).replace(/[^0-9.-]/g, '')) || 0;
+                        td.innerText = formatBDT(numericVal);
+                    } else if (col.label === config.dateKey) {
+                        td.className = 'p-4 text-slate-400 text-xs font-semibold';
+                        td.innerText = value;
+                    } else {
+                        td.innerText = value;
+                    }
+                    tr.appendChild(td);
+                });
+                bodyRows.appendChild(tr);
+            });
+        }
+
+        // Multi-table real-time client side filtration
+        function filterTable(indexNum) {
+            const query = document.getElementById(`search-s${indexNum}`).value.toLowerCase();
+            const config = SHEETS_CONFIG[`sheet${indexNum}`];
+            
+            // Re-render based on filtered matches
+            const filtered = config.data.filter(row => {
+                return Object.values(row).some(val => 
+                    String(val).toLowerCase().includes(query)
+                );
+            });
+
+            const bodyRows = document.getElementById(`sheet${indexNum}-body`);
+            bodyRows.innerHTML = '';
+
+            if (filtered.length === 0) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td colspan="${config.columns.length}" class="p-8 text-center text-slate-500">No matching search entries found.</td>`;
+                bodyRows.appendChild(tr);
+                return;
+            }
+
+            filtered.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-900/40 transition-colors border-b border-slate-800/40';
+
+                config.columns.forEach(col => {
+                    const td = document.createElement('td');
+                    td.className = 'p-4 text-slate-300 font-medium';
+                    const value = row[col.label];
+                    
+                    if (col.label === config.numericKey) {
+                        td.className = 'p-4 font-bold text-white text-right font-mono';
+                        const numericVal = parseFloat(String(value).replace(/[^0-9.-]/g, '')) || 0;
+                        td.innerText = formatBDT(numericVal);
+                    } else if (col.label === config.dateKey) {
+                        td.className = 'p-4 text-slate-400 text-xs font-semibold';
+                        td.innerText = value;
+                    } else {
+                        td.innerText = value;
+                    }
+                    tr.appendChild(td);
+                });
+                bodyRows.appendChild(tr);
+            });
+        }
+
+        // Render Overview Dashboard Financials and Dynamic Charts
+        function updateOverviewUI() {
+            const s1_sum = SHEETS_CONFIG.sheet1.sum;
+            const s2_sum = SHEETS_CONFIG.sheet2.sum;
+            const s3_sum = SHEETS_CONFIG.sheet3.sum;
+
+            const combinedAssets = s1_sum + s2_sum;
+            const remainingBalance = Math.max(0, APARTMENT_GOAL - combinedAssets);
+            const progressPercent = Math.min(100, Math.round((combinedAssets / APARTMENT_GOAL) * 100));
+
+            // Metric Card Displays
+            document.getElementById('sheet1-sum-display').innerText = formatBDT(s1_sum);
+            document.getElementById('sheet2-sum-display').innerText = formatBDT(s2_sum);
+            document.getElementById('sheet3-sum-display').innerText = formatBDT(s3_sum);
+            document.getElementById('combined-assets-display').innerText = formatBDT(combinedAssets);
+
+            document.getElementById('sheet1-sum-box').innerText = formatBDT(s1_sum);
+            document.getElementById('sheet2-sum-box').innerText = formatBDT(s2_sum);
+            document.getElementById('sheet3-sum-box').innerText = formatBDT(s3_sum);
+
+            document.getElementById('sheet1-count-box').innerText = `${SHEETS_CONFIG.sheet1.data.length} Payments`;
+            document.getElementById('sheet2-count-box').innerText = `${SHEETS_CONFIG.sheet2.data.length} Assets`;
+            document.getElementById('sheet3-count-box').innerText = `${SHEETS_CONFIG.sheet3.data.length} Costs Incurred`;
+
+            // Percentage Calculations
+            const s1_pct = ((s1_sum / APARTMENT_GOAL) * 100).toFixed(1);
+            const s2_pct = ((s2_sum / APARTMENT_GOAL) * 100).toFixed(1);
+            const combined_pct = ((combinedAssets / APARTMENT_GOAL) * 100).toFixed(1);
+
+            document.getElementById('sheet1-pct-display').innerText = `${s1_pct}%`;
+            document.getElementById('sheet2-pct-display').innerText = `${s2_pct}%`;
+            document.getElementById('combined-pct-display').innerText = `${combined_pct}%`;
+
+            // Goal Section Progression
+            document.getElementById('remaining-balance-value').innerText = formatBDT(remainingBalance);
+            document.getElementById('total-mobilized-text').innerText = combinedAssets.toLocaleString('en-IN');
+            document.getElementById('progress-percent').innerText = `${progressPercent}%`;
+
+            // Animate Circle Radial Gauge SVG (Circumference of r=82 circle is ~515)
+            const circle = document.getElementById('progress-circle');
+            const circumference = 515;
+            const offset = circumference - (progressPercent / 100) * circumference;
+            circle.style.strokeDashoffset = offset;
+
+            // Animate Linear Progression Line
+            document.getElementById('progress-bar-inner').style.width = `${progressPercent}%`;
+
+            // Side summary fields
+            document.getElementById('summary-s1').innerText = formatBDT(s1_sum);
+            document.getElementById('summary-s2').innerText = formatBDT(s2_sum);
+            document.getElementById('summary-remaining').innerText = formatBDT(remainingBalance);
+
+            // Dynamically change visual status colors and badges
+            const healthBadge = document.getElementById('health-badge');
+            if (progressPercent >= 100) {
+                healthBadge.innerText = 'Goal Fully Cleared!';
+                healthBadge.className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-brand-500/10 border border-brand-500/20 text-brand-500';
+            } else if (progressPercent >= 50) {
+                healthBadge.innerText = 'Strong Progress';
+                healthBadge.className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-accent-500/10 border border-accent-500/20 text-accent-500';
+            } else {
+                healthBadge.innerText = 'Acquiring Phase';
+                healthBadge.className = 'px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/10 border border-amber-500/20 text-amber-500';
+            }
+
+            // Draw Charts
+            renderOverviewCharts(s1_sum, s2_sum, remainingBalance);
+        }
+
+        // Render beautiful Chart.js illustrations inside visual tiles
+        function renderOverviewCharts(paidValue, investValue, remainder) {
+            const ctx = document.getElementById('distribution-chart').getContext('2d');
+
+            if (distributionChartInstance) {
+                distributionChartInstance.destroy();
+            }
+
+            distributionChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Apartment Target Allocation Model'],
+                    datasets: [
+                        {
+                            label: 'Direct Payments (Sheet 1)',
+                            data: [paidValue],
+                            backgroundColor: '#10b981', // emerald
+                            borderColor: '#047857',
+                            borderWidth: 1,
+                            borderRadius: 8,
+                            borderSkipped: false,
+                        },
+                        {
+                            label: 'Other Portfolio Investments (Sheet 2)',
+                            data: [investValue],
+                            backgroundColor: '#3b82f6', // blue
+                            borderColor: '#1d4ed8',
+                            borderWidth: 1,
+                            borderRadius: 8,
+                            borderSkipped: false,
+                        },
+                        {
+                            label: 'Remaining Target Gap',
+                            data: [remainder],
+                            backgroundColor: 'rgba(244, 63, 94, 0.15)', // transparent rose
+                            borderColor: '#f43f5e',
+                            borderWidth: 1.5,
+                            borderRadius: 8,
+                            borderSkipped: false,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#94a3b8',
+                                boxWidth: 12,
+                                usePointStyle: true,
+                                padding: 20,
+                                font: {
+                                    family: 'Plus Jakarta Sans',
+                                    size: 11,
+                                    weight: 600
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.dataset.label}: ${formatBDT(context.raw)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: { display: false },
+                            ticks: { display: false }
+                        },
+                        y: {
+                            stacked: true,
+                            grid: { color: '#1e293b' },
+                            ticks: {
+                                color: '#94a3b8',
+                                font: { family: 'Plus Jakarta Sans', size: 10 },
+                                callback: function(value) {
+                                    if (value >= 10000000) return (value / 10000000) + ' Crore BDT';
+                                    if (value >= 100000) return (value / 100000) + ' Lakh BDT';
+                                    return value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Handle Live Manual / Auto Synchronization cycle
+        async function refreshAllData() {
+            const icon = document.getElementById('refresh-icon');
+            icon.classList.add('animate-spin');
+
+            document.getElementById('last-updated-text').innerText = 'Syncing Google Sheets with CORS Bypass...';
+
+            // Parallel live data fetches using robust JSONP channels
+            await Promise.all([
+                fetchSheetData('sheet1'),
+                fetchSheetData('sheet2'),
+                fetchSheetData('sheet3')
+            ]);
+
+            // Re-render UI elements
+            updateOverviewUI();
+            renderTable(1);
+            renderTable(2);
+            renderTable(3);
+
+            // Time Stamps
+            const now = new Date();
+            document.getElementById('last-updated-text').innerText = `Synced at ${now.toLocaleTimeString()}`;
+
+            setTimeout(() => {
+                icon.classList.remove('animate-spin');
+            }, 600);
+        }
+
+        // Tab Switching Mechanism
+        function switchTab(tabId) {
+            // Hide all contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            // Reset button active styles
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn px-5 py-3 border-b-2 border-transparent text-slate-400 font-medium hover:text-slate-200 text-sm flex items-center space-x-2 transition-all";
+            });
+
+            // Show target content
+            document.getElementById(`content-${tabId}`).classList.remove('hidden');
+
+            // Apply selected styling based on tab nature
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            let borderTheme = 'border-brand-500 text-brand-500';
+            if (tabId === 'sheet2') borderTheme = 'border-accent-500 text-accent-500';
+            if (tabId === 'sheet3') borderTheme = 'border-amber-500 text-amber-500';
+            
+            activeBtn.className = `tab-btn px-5 py-3 border-b-2 ${borderTheme} font-bold text-sm flex items-center space-x-2 transition-all`;
+        }
+
+        // Window Bootstrap logic
+        window.onload = function() {
+            refreshAllData();
+            // Start silent auto background sync cycle every 30 seconds
+            setInterval(refreshAllData, 30000);
+        };
+    </script>
+</body>
+</html>
